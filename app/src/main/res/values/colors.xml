@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+
+    <color name="bg_dark">#FF121212</color>
+    <color name="surface_dark">#FF1E1E1E</color>
+    <color name="text_primary">#FFE0E0E0</color>
+    <color name="text_secondary">#FFA0A0A0</color>
+    <color name="accent_warm">#FFFFB74D</color>
+    <color name="accent_warm_dark">#FFF57C00</color>
+    <color name="good">#FF66BB6A</color>
+    <color name="bad">#FFEF5350</color>
+
+    <color name="ic_launcher_background">#FFFFB74D</color>
+</resources>
