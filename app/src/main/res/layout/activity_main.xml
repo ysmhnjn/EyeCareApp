@@ -149,45 +149,10 @@
                 </LinearLayout>
 
                 <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    android:text="@string/warmth"
-                    android:textColor="@color/text_primary"
-                    android:textSize="14sp" />
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical"
-                    android:layout_marginTop="4dp">
-
-                    <SeekBar
-                        android:id="@+id/seekWarmth"
-                        android:layout_width="0dp"
-                        android:layout_weight="1"
-                        android:layout_height="wrap_content"
-                        android:max="100"
-                        android:progressTint="@color/accent_warm"
-                        android:thumbTint="@color/accent_warm" />
-
-                    <TextView
-                        android:id="@+id/tvWarmthValue"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="10dp"
-                        android:textColor="@color/accent_warm"
-                        android:textSize="16sp"
-                        android:textStyle="bold"
-                        tools:text="50%" />
-                </LinearLayout>
-
-                <TextView
                     android:id="@+id/tvRawTemp"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
+                    android:layout_marginTop="12dp"
                     android:textColor="@color/text_secondary"
                     android:textSize="12sp" />
 

@@ -68,19 +68,6 @@ class MainActivity : AppCompatActivity() {
                 .onFailure { toast(getString(R.string.apply_failed, it.message)) }
             refreshRaw()
         }
-
-        // 暖度滑块只作指示：鸿蒙对 user_set_warm 有键级限制，普通 App 写不进去，
-        // 只能在电脑上用 adb 设置一次。这里只同步显示，不做写入。
-        binding.seekWarmth.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(
-                seekBar: android.widget.SeekBar?, progress: Int, fromUser: Boolean
-            ) {
-                binding.tvWarmthValue.text = getString(R.string.warmth_value, progress)
-            }
-
-            override fun onStartTrackingTouch(seekBar: android.widget.SeekBar?) {}
-            override fun onStopTrackingTouch(seekBar: android.widget.SeekBar?) {}
-        })
     }
 
     private fun refresh() {
@@ -95,8 +82,6 @@ class MainActivity : AppCompatActivity() {
 
             val enabled = granted
             binding.switchEyeCare.isEnabled = enabled
-            // 暖度只能通过 adb 设置，滑块仅作指示
-            binding.seekWarmth.isEnabled = false
             binding.btnSaveManual.isEnabled = enabled
             binding.btnDetect.isEnabled = enabled
 
@@ -104,15 +89,10 @@ class MainActivity : AppCompatActivity() {
             if (r == null) {
                 binding.tvVendor.text = getString(R.string.vendor_unknown)
                 binding.switchEyeCare.isChecked = false
-                binding.seekWarmth.progress = 0
-                binding.tvWarmthValue.text = getString(R.string.warmth_value, 0)
                 binding.tvRawTemp.text = getString(R.string.raw_temp, "—")
             } else {
                 binding.tvVendor.text = getString(R.string.vendor, r.displayName)
                 binding.switchEyeCare.isChecked = EyeCareController.isActivated(this, r)
-                val warmth = EyeCareController.getWarmth(this, r)
-                binding.seekWarmth.progress = warmth
-                binding.tvWarmthValue.text = getString(R.string.warmth_value, warmth)
                 refreshRaw()
             }
             loadManualIntoFields()
