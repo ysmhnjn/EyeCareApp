@@ -71,8 +71,16 @@ class MainActivity : AppCompatActivity() {
                 binding.tvWarmthValue.text = getString(R.string.warmth_value, progress)
                 if (isRefreshing || !fromUser) return
                 val r = EyeCareController.resolve(this@MainActivity) ?: return
-                runCatching { EyeCareController.setWarmth(this@MainActivity, r, progress) }
-                    .onFailure { toast(getString(R.string.apply_failed, it.message)) }
+                runCatching {
+                    // 护眼没开时拖滑块看不到效果，先自动开启总开关
+                    if (!EyeCareController.isActivated(this@MainActivity, r)) {
+                        EyeCareController.setActivated(this@MainActivity, r, true)
+                        isRefreshing = true
+                        binding.switchEyeCare.isChecked = true
+                        isRefreshing = false
+                    }
+                    EyeCareController.setWarmth(this@MainActivity, r, progress)
+                }.onFailure { toast(getString(R.string.apply_failed, it.message)) }
                 refreshRaw()
             }
 

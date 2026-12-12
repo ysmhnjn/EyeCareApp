@@ -1,6 +1,7 @@
 package com.example.eyecare
 
 import android.Manifest
+import android.content.ContentResolver
 import android.content.Context
 import android.content.pm.PackageManager
 import android.provider.Settings
@@ -8,15 +9,24 @@ import android.provider.Settings
 /**
  * 控制系统级护眼模式（Night Display / 护眼模式）。
  *
- * 原理：直接读写 Settings.Secure 里的系统护眼键，由系统在显示合成前做颜色矩阵变换，
+ * 原理：直接读写系统设置表（Settings.System / Settings.Secure）里的护眼键，
+ * 系统里的 EyeProtectionController 监听这些键变化后会调用显示引擎做颜色矩阵变换，
  * 属于真正的硬件级蓝光过滤。需要 WRITE_SECURE_SETTINGS 权限（adb 授予，无需 root）。
  *
- * 各厂商对键名和色温取值做了魔改，本类：
+ * 各厂商对键名、取值和所在设置表都做了魔改，本类：
  *   1. 内置候选表自动探测（AOSP/华为/小米/OPPO/vivo）；
  *   2. 支持高级设置里手动覆盖键名与色温范围；
  *   3. UI 层统一用 0~100 的"暖度"，内部做归一化映射。
  */
 object EyeCareController {
+
+    /** 键所在的设置表 */
+    enum class Store {
+        /** Settings.Secure，AOSP 原生夜间显示用这个 */
+        SECURE,
+        /** Settings.System，华为鸿蒙护眼用这个 */
+        SYSTEM,
+    }
 
     /** 一个厂商的护眼键配置 */
     data class Profile(
@@ -29,6 +39,8 @@ object EyeCareController {
         val tempMin: Int,
         /** 色温"最冷/默认"对应的原始值 */
         val tempMax: Int,
+        /** 键所在的设置表 */
+        val store: Store = Store.SECURE,
     )
 
     /** 探测结果：实际命中的键 + 所用 profile */
@@ -51,19 +63,13 @@ object EyeCareController {
         ),
         Profile(
             name = "华为 / 鸿蒙 EMUI",
-            activatedKeys = listOf(
-                "hw_night_mode",
-                "hw_eye_care_mode",
-                "hw_eyecare",
-                "huawei_eye_care",
-            ),
-            temperatureKeys = listOf(
-                "hw_night_color_temperature",
-                "hw_color_temperature",
-                "hw_eye_care_temperature",
-            ),
-            tempMin = 0,
-            tempMax = 100,
+            // 实测（Mate 20 / 鸿蒙4 / HMA-AL00）：护眼键全在 Settings.System
+            // eyes_protection_mode 是总开关；user_set_warm 是暖度，6=最冷，26=最暖
+            activatedKeys = listOf("eyes_protection_mode"),
+            temperatureKeys = listOf("user_set_warm"),
+            tempMin = 26,
+            tempMax = 6,
+            store = Store.SYSTEM,
         ),
         Profile(
             name = "小米 MIUI / 澎湃 HyperOS",
@@ -115,10 +121,10 @@ object EyeCareController {
         val cr = context.contentResolver
         for (profile in KNOWN_PROFILES) {
             val actKey = profile.activatedKeys.firstOrNull { k ->
-                Settings.Secure.getString(cr, k) != null
+                readString(cr, profile.store, k) != null
             } ?: continue
             val tempKey = profile.temperatureKeys.firstOrNull { k ->
-                Settings.Secure.getString(cr, k) != null
+                readString(cr, profile.store, k) != null
             } ?: continue
             return Resolved(profile, actKey, tempKey)
         }
@@ -128,22 +134,33 @@ object EyeCareController {
     /** 优先用手动覆盖，其次自动探测 */
     fun resolve(context: Context): Resolved? = manualResolved(context) ?: detect(context)
 
+    // ---------------- 设置表读写 ----------------
+
+    private fun readString(cr: ContentResolver, store: Store, key: String): String? = when (store) {
+        Store.SECURE -> Settings.Secure.getString(cr, key)
+        Store.SYSTEM -> Settings.System.getString(cr, key)
+    }
+
+    private fun writeInt(cr: ContentResolver, store: Store, key: String, value: Int): Boolean =
+        when (store) {
+            Store.SECURE -> Settings.Secure.putInt(cr, key, value)
+            Store.SYSTEM -> Settings.System.putInt(cr, key, value)
+        }
+
     // ---------------- 读写 ----------------
 
     fun isActivated(context: Context, r: Resolved): Boolean {
-        val v = Settings.Secure.getString(context.contentResolver, r.activatedKey)
+        val v = readString(context.contentResolver, r.profile.store, r.activatedKey)
         return v == "1" || v.equals("true", ignoreCase = true)
     }
 
     fun setActivated(context: Context, r: Resolved, on: Boolean) {
-        Settings.Secure.putString(
-            context.contentResolver, r.activatedKey, if (on) "1" else "0"
-        )
+        writeInt(context.contentResolver, r.profile.store, r.activatedKey, if (on) 1 else 0)
     }
 
     /** 读取色温，归一化到 0~100 的暖度（0=最冷，100=最暖） */
     fun getWarmth(context: Context, r: Resolved): Int {
-        val raw = Settings.Secure.getString(context.contentResolver, r.temperatureKey)
+        val raw = readString(context.contentResolver, r.profile.store, r.temperatureKey)
             ?.toIntOrNull() ?: return 0
         return rawToWarmth(raw, r.profile)
     }
@@ -151,11 +168,11 @@ object EyeCareController {
     /** 设置暖度 0~100，写入厂商原始色温值 */
     fun setWarmth(context: Context, r: Resolved, warmth: Int) {
         val raw = warmthToRaw(warmth.coerceIn(0, 100), r.profile)
-        Settings.Secure.putInt(context.contentResolver, r.temperatureKey, raw)
+        writeInt(context.contentResolver, r.profile.store, r.temperatureKey, raw)
     }
 
     fun getRawTemperature(context: Context, r: Resolved): String {
-        return Settings.Secure.getString(context.contentResolver, r.temperatureKey) ?: "—"
+        return readString(context.contentResolver, r.profile.store, r.temperatureKey) ?: "—"
     }
 
     // ---------------- 归一化映射 ----------------
@@ -193,7 +210,13 @@ object EyeCareController {
         val temp = sp.getString(KEY_TEMP, null)?.takeIf { it.isNotBlank() } ?: return null
         val min = sp.getInt(KEY_MIN, 0)
         val max = sp.getInt(KEY_MAX, 100)
-        val p = Profile("手动配置", listOf(act), listOf(temp), min, max)
+        // 手动配置不指定设置表，按开关键实际所在的表自动判定
+        val store = if (Settings.System.getString(context.contentResolver, act) != null) {
+            Store.SYSTEM
+        } else {
+            Store.SECURE
+        }
+        val p = Profile("手动配置", listOf(act), listOf(temp), min, max, store)
         return Resolved(p, act, temp)
     }
 
