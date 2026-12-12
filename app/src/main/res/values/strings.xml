@@ -1,0 +1,32 @@
+<resources>
+    <string name="app_name">深度护眼</string>
+
+    <!-- 权限引导 -->
+    <string name="perm_title">需要一项特殊权限</string>
+    <string name="perm_desc">本 App 通过系统级接口控制护眼模式（真正的硬件级蓝光过滤），需要授予「WRITE_SECURE_SETTINGS」权限。该权限无法在手机上直接授予，需用电脑 adb 执行一次命令，永久生效。</string>
+    <string name="perm_cmd_hint">复制下方命令，在电脑终端执行：</string>
+    <string name="copy_cmd">复制命令</string>
+    <string name="copied">已复制</string>
+    <string name="recheck">我已执行，重新检测</string>
+    <string name="granted">✓ 权限已授予</string>
+    <string name="not_granted">✗ 权限未授予</string>
+
+    <!-- 主界面 -->
+    <string name="eye_care_switch">护眼模式</string>
+    <string name="warmth">暖度（越高越暖、蓝光越少）</string>
+    <string name="warmth_value">%1$d%%</string>
+    <string name="raw_temp">系统原始色温值：%1$s</string>
+    <string name="vendor">已适配：%1$s</string>
+    <string name="vendor_unknown">未自动识别到厂商键，请在下方手动填写</string>
+    <string name="detect">重新探测</string>
+
+    <!-- 高级设置 -->
+    <string name="advanced">高级设置（键名覆盖）</string>
+    <string name="key_activated_hint">开关键名（如 night_display_activated）</string>
+    <string name="key_temp_hint">色温键名（如 night_display_color_temperature）</string>
+    <string name="temp_min_hint">色温最小值（最暖，如 2600）</string>
+    <string name="temp_max_hint">色温最大值（最冷/默认，如 6500）</string>
+    <string name="save_keys">保存并应用</string>
+    <string name="find_keys_hint">不知道键名？电脑执行：adb shell settings list secure | findstr -i \"night temp color eye\"</string>
+    <string name="apply_failed">写入失败：%1$s</string>
+</resources>
