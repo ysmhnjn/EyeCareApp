@@ -2,9 +2,11 @@ package com.example.eyecare
 
 import android.Manifest
 import android.content.ContentResolver
+import android.content.ContentValues
 import android.content.Context
 import android.content.pm.PackageManager
 import android.provider.Settings
+import android.util.Log
 
 /**
  * 控制系统级护眼模式（Night Display / 护眼模式）。
@@ -19,6 +21,8 @@ import android.provider.Settings
  *   3. UI 层统一用 0~100 的"暖度"，内部做归一化映射。
  */
 object EyeCareController {
+
+    private const val TAG = "EyeCareDiag"
 
     /** 键所在的设置表 */
     enum class Store {
@@ -147,10 +151,52 @@ object EyeCareController {
         Store.SYSTEM -> Settings.System.getString(cr, key)
     }
 
+    /**
+     * 写 Settings.System。
+     *
+     * 鸿蒙对部分系统键（如 user_set_warm）做了键级限制：普通 App 调 putInt 会被
+     * SettingsProvider 抛 IllegalArgumentException，但系统设置和 shell 可以写。
+     * 这里依次尝试三条不同代码路径，返回成功的那条（失败则返回 null）：
+     *   1. Settings.System.putInt —— 走 SettingsProvider.call()
+     *   2. ContentResolver.insert —— 走 SettingsProvider.insert()
+     *   3. ContentResolver.update —— 走 SettingsProvider.update()
+     */
+    private fun writeSystemMulti(cr: ContentResolver, key: String, value: Int): String? {
+        try {
+            if (Settings.System.putInt(cr, key, value)) return "putInt"
+        } catch (e: Exception) {
+            Log.d(TAG, "putInt($key) 失败: ${e.message}")
+        }
+
+        try {
+            val cv = ContentValues().apply {
+                put(Settings.NameValueTable.NAME, key)
+                put(Settings.NameValueTable.VALUE, value.toString())
+            }
+            if (cr.insert(Settings.System.CONTENT_URI, cv) != null) return "insert"
+        } catch (e: Exception) {
+            Log.d(TAG, "insert($key) 失败: ${e.message}")
+        }
+
+        try {
+            val cv = ContentValues().apply {
+                put(Settings.NameValueTable.VALUE, value.toString())
+            }
+            if (cr.update(Settings.System.CONTENT_URI, cv, "name=?", arrayOf(key)) > 0) return "update"
+        } catch (e: Exception) {
+            Log.d(TAG, "update($key) 失败: ${e.message}")
+        }
+        return null
+    }
+
     private fun writeInt(cr: ContentResolver, store: Store, key: String, value: Int): Boolean =
         when (store) {
             Store.SECURE -> Settings.Secure.putInt(cr, key, value)
-            Store.SYSTEM -> Settings.System.putInt(cr, key, value)
+            Store.SYSTEM -> {
+                val via = writeSystemMulti(cr, key, value)
+                Log.d(TAG, "写 system.$key=$value via=$via")
+                via != null
+            }
         }
 
     // ---------------- 读写 ----------------
