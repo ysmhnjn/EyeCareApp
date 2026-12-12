@@ -1,0 +1,10 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- 月牙：代表夜间护眼 -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M69,31 m-1,0 a27,27 0 1,0 10,31 a21,21 0 1,1 -10,-31 z" />
+</vector>
