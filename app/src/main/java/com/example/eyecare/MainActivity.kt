@@ -74,7 +74,6 @@ class MainActivity : AppCompatActivity() {
                 seekBar: android.widget.SeekBar?, progress: Int, fromUser: Boolean
             ) {
                 binding.tvWarmthValue.text = getString(R.string.warmth_value, progress)
-                Log.d(TAG, "onProgressChanged progress=$progress fromUser=$fromUser isRefreshing=$isRefreshing")
                 if (isRefreshing || !fromUser) return
                 val r = EyeCareController.resolve(this@MainActivity)
                 if (r == null) {
@@ -112,10 +111,7 @@ class MainActivity : AppCompatActivity() {
         isRefreshing = true
         try {
             val granted = EyeCareController.hasSecurePermission(this)
-            Log.d(
-                TAG,
-                "refresh granted=$granted canWriteSystem=${android.provider.Settings.System.canWrite(this)}"
-            )
+            Log.d(TAG, "refresh granted=$granted")
             binding.tvPermStatus.text = getString(if (granted) R.string.granted else R.string.not_granted)
             binding.tvPermStatus.setTextColor(
                 ContextCompat.getColor(this, if (granted) R.color.good else R.color.bad)

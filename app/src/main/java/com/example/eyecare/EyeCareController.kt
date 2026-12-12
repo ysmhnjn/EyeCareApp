@@ -116,16 +116,22 @@ object EyeCareController {
 
     // ---------------- 探测 ----------------
 
-    /** 自动探测：依次尝试各 profile 的候选键，返回第一个能读到有效值的 */
+    /**
+     * 自动探测：以「色温键」作为识别锚点，返回第一个命中的 profile。
+     *
+     * 注意不能要求开关键必须存在：鸿蒙在护眼关闭时会把 eyes_protection_mode 这个键
+     * 直接从系统表里删掉（不是置 0），但 user_set_warm 会一直保留。所以这里只用
+     * 色温键做识别，开关键缺失时取候选表里的第一个，写入时会被系统重新创建。
+     */
     fun detect(context: Context): Resolved? {
         val cr = context.contentResolver
         for (profile in KNOWN_PROFILES) {
-            val actKey = profile.activatedKeys.firstOrNull { k ->
-                readString(cr, profile.store, k) != null
-            } ?: continue
             val tempKey = profile.temperatureKeys.firstOrNull { k ->
                 readString(cr, profile.store, k) != null
             } ?: continue
+            val actKey = profile.activatedKeys.firstOrNull { k ->
+                readString(cr, profile.store, k) != null
+            } ?: profile.activatedKeys.first()
             return Resolved(profile, actKey, tempKey)
         }
         return null
