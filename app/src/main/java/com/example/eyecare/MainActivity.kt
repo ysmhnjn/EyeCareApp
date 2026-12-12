@@ -69,37 +69,13 @@ class MainActivity : AppCompatActivity() {
             refreshRaw()
         }
 
+        // 暖度滑块只作指示：鸿蒙对 user_set_warm 有键级限制，普通 App 写不进去，
+        // 只能在电脑上用 adb 设置一次。这里只同步显示，不做写入。
         binding.seekWarmth.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(
                 seekBar: android.widget.SeekBar?, progress: Int, fromUser: Boolean
             ) {
                 binding.tvWarmthValue.text = getString(R.string.warmth_value, progress)
-                if (isRefreshing || !fromUser) return
-                val r = EyeCareController.resolve(this@MainActivity)
-                if (r == null) {
-                    Log.w(TAG, "resolve() 返回 null，无法写入")
-                    return
-                }
-                runCatching {
-                    // 护眼没开时拖滑块看不到效果，先自动开启总开关
-                    if (!EyeCareController.isActivated(this@MainActivity, r)) {
-                        EyeCareController.setActivated(this@MainActivity, r, true)
-                        isRefreshing = true
-                        binding.switchEyeCare.isChecked = true
-                        isRefreshing = false
-                    }
-                    val ok = EyeCareController.setWarmth(this@MainActivity, r, progress)
-                    Log.d(
-                        TAG,
-                        "setWarmth key=${r.temperatureKey} store=${r.profile.store} " +
-                            "progress=$progress ok=$ok now=${EyeCareController.getRawTemperature(this@MainActivity, r)}"
-                    )
-                    if (!ok) toast("系统拒绝写入 ${r.temperatureKey}")
-                }.onFailure {
-                    Log.e(TAG, "写入异常", it)
-                    toast(getString(R.string.apply_failed, it.message))
-                }
-                refreshRaw()
             }
 
             override fun onStartTrackingTouch(seekBar: android.widget.SeekBar?) {}
@@ -119,7 +95,8 @@ class MainActivity : AppCompatActivity() {
 
             val enabled = granted
             binding.switchEyeCare.isEnabled = enabled
-            binding.seekWarmth.isEnabled = enabled
+            // 暖度只能通过 adb 设置，滑块仅作指示
+            binding.seekWarmth.isEnabled = false
             binding.btnSaveManual.isEnabled = enabled
             binding.btnDetect.isEnabled = enabled
 
