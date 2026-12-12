@@ -165,10 +165,10 @@ object EyeCareController {
         return rawToWarmth(raw, r.profile)
     }
 
-    /** 设置暖度 0~100，写入厂商原始色温值 */
-    fun setWarmth(context: Context, r: Resolved, warmth: Int) {
+    /** 设置暖度 0~100，写入厂商原始色温值；返回 false 表示系统拒绝写入 */
+    fun setWarmth(context: Context, r: Resolved, warmth: Int): Boolean {
         val raw = warmthToRaw(warmth.coerceIn(0, 100), r.profile)
-        writeInt(context.contentResolver, r.profile.store, r.temperatureKey, raw)
+        return writeInt(context.contentResolver, r.profile.store, r.temperatureKey, raw)
     }
 
     fun getRawTemperature(context: Context, r: Resolved): String {

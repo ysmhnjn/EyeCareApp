@@ -4,12 +4,17 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.os.Bundle
+import android.util.Log
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import com.example.eyecare.databinding.ActivityMainBinding
 
 class MainActivity : AppCompatActivity() {
+
+    private companion object {
+        const val TAG = "EyeCareDiag"
+    }
 
     private lateinit var binding: ActivityMainBinding
 
@@ -69,8 +74,13 @@ class MainActivity : AppCompatActivity() {
                 seekBar: android.widget.SeekBar?, progress: Int, fromUser: Boolean
             ) {
                 binding.tvWarmthValue.text = getString(R.string.warmth_value, progress)
+                Log.d(TAG, "onProgressChanged progress=$progress fromUser=$fromUser isRefreshing=$isRefreshing")
                 if (isRefreshing || !fromUser) return
-                val r = EyeCareController.resolve(this@MainActivity) ?: return
+                val r = EyeCareController.resolve(this@MainActivity)
+                if (r == null) {
+                    Log.w(TAG, "resolve() 返回 null，无法写入")
+                    return
+                }
                 runCatching {
                     // 护眼没开时拖滑块看不到效果，先自动开启总开关
                     if (!EyeCareController.isActivated(this@MainActivity, r)) {
@@ -79,8 +89,17 @@ class MainActivity : AppCompatActivity() {
                         binding.switchEyeCare.isChecked = true
                         isRefreshing = false
                     }
-                    EyeCareController.setWarmth(this@MainActivity, r, progress)
-                }.onFailure { toast(getString(R.string.apply_failed, it.message)) }
+                    val ok = EyeCareController.setWarmth(this@MainActivity, r, progress)
+                    Log.d(
+                        TAG,
+                        "setWarmth key=${r.temperatureKey} store=${r.profile.store} " +
+                            "progress=$progress ok=$ok now=${EyeCareController.getRawTemperature(this@MainActivity, r)}"
+                    )
+                    if (!ok) toast("系统拒绝写入 ${r.temperatureKey}")
+                }.onFailure {
+                    Log.e(TAG, "写入异常", it)
+                    toast(getString(R.string.apply_failed, it.message))
+                }
                 refreshRaw()
             }
 
@@ -93,6 +112,10 @@ class MainActivity : AppCompatActivity() {
         isRefreshing = true
         try {
             val granted = EyeCareController.hasSecurePermission(this)
+            Log.d(
+                TAG,
+                "refresh granted=$granted canWriteSystem=${android.provider.Settings.System.canWrite(this)}"
+            )
             binding.tvPermStatus.text = getString(if (granted) R.string.granted else R.string.not_granted)
             binding.tvPermStatus.setTextColor(
                 ContextCompat.getColor(this, if (granted) R.color.good else R.color.bad)
